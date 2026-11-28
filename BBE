@@ -9,7 +9,8 @@ local locations = {
     {Name = "Donate",     CFrame = CFrame.new(-317.8, 3.6, 223.5)},    
     {Name = "Mutate",     CFrame = CFrame.new(-309.1, 3.8, -155)},
     {Name = "Rainbox",     CFrame = CFrame.new(-303.3, 3.9, -587.9)},
-  
+    {Name = "Home 2",     CFrame = CFrame.new(5001.9, 3, 242.6)},
+    {Name = "Last 2",     CFrame = CFrame.new(5003.6, 3.6, -4719.9)},
 }
 
 -- Calculate dynamic height based on how many locations exist
