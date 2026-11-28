@@ -54,7 +54,7 @@ mainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
 mainFrame.BackgroundTransparency = 0.25
 mainFrame.BorderSizePixel = 0
 mainFrame.Active = true
-mainFrame.ClipsDescendants = true
+mainFrame.ClipsDescendants = false
 mainFrame.Parent = screenGui
 
 local corner = Instance.new("UICorner")
@@ -122,6 +122,7 @@ local contentFrame = Instance.new("Frame")
 contentFrame.Size = UDim2.new(1, -12, 1, -40)
 contentFrame.Position = UDim2.new(0, 6, 0, 38)
 contentFrame.BackgroundTransparency = 1
+contentFrame.ClipsDescendants = false
 contentFrame.Parent = mainFrame
 
 -- Dropdown Header Button (stays fixed at top of content)
@@ -198,126 +199,4 @@ local function refreshDropdownVisuals()
 	end
 
 	for i, btn in ipairs(optionButtons) do
-		if i == currentWorldIndex then
-			btn.BackgroundColor3 = Color3.fromRGB(55, 70, 110)
-			btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-		else
-			btn.BackgroundColor3 = Color3.fromRGB(32, 32, 36)
-			btn.TextColor3 = Color3.fromRGB(190, 190, 190)
-		end
-	end
-end
-
-local function setDropdownOpen(open)
-	dropdownOpen = open
-	dropdownList.Visible = dropdownOpen
-	refreshDropdownVisuals()
-end
-
--- Teleport Function
-local function teleportTo(targetCFrame)
-	local character = player.Character
-	if character and character:FindFirstChild("HumanoidRootPart") then
-		character.HumanoidRootPart.CFrame = targetCFrame
-	end
-end
-
--- Minimize State
-local minimized = false
-
-local function loadWorld(index)
-	currentWorldIndex = index
-	local world = worlds[currentWorldIndex]
-	locationsContainer.Visible = true
-
-	if not minimized then
-		mainFrame.Size = UDim2.new(0, 200, 0, getFrameHeightForWorld(currentWorldIndex))
-	end
-
-	for _, child in ipairs(locationsContainer:GetChildren()) do
-		if child:IsA("TextButton") then
-			child:Destroy()
-		end
-	end
-
-	for i, loc in ipairs(world.Locations) do
-		local btn = Instance.new("TextButton")
-		btn.Size = UDim2.new(1, 0, 0, locBtnHeight)
-		btn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-		btn.TextColor3 = Color3.fromRGB(240, 240, 240)
-		btn.TextSize = 14
-		btn.Font = Enum.Font.SourceSans
-		btn.Text = loc.Name
-		btn.AutoButtonColor = true
-		btn.LayoutOrder = i
-		btn.ZIndex = 2
-		btn.Parent = locationsContainer
-
-		local btnCorner = Instance.new("UICorner")
-		btnCorner.CornerRadius = UDim.new(0, 6)
-		btnCorner.Parent = btn
-
-		btn.MouseButton1Click:Connect(function()
-			teleportTo(loc.CFrame)
-		end)
-	end
-
-	refreshDropdownVisuals()
-end
-
--- Populate Dropdown Choices
-for i, world in ipairs(worlds) do
-	local optionBtn = Instance.new("TextButton")
-	optionBtn.Size = UDim2.new(1, 0, 0, optionHeight)
-	optionBtn.TextSize = 13
-	optionBtn.Font = Enum.Font.SourceSansBold
-	optionBtn.Text = world.Name
-	optionBtn.LayoutOrder = i
-	optionBtn.ZIndex = 11
-	optionBtn.Parent = dropdownList
-
-	local optionCorner = Instance.new("UICorner")
-	optionCorner.CornerRadius = UDim.new(0, 5)
-	optionCorner.Parent = optionBtn
-
-	optionButtons[i] = optionBtn
-
-	optionBtn.MouseButton1Click:Connect(function()
-		setDropdownOpen(false)
-		loadWorld(i)
-	end)
-end
-
-dropdownToggle.MouseButton1Click:Connect(function()
-	setDropdownOpen(not dropdownOpen)
-end)
-
--- Minimize Logic
-minimizeBtn.MouseButton1Click:Connect(function()
-	minimized = not minimized
-	if minimized then
-		setDropdownOpen(false)
-		contentFrame.Visible = false
-		mainFrame.Size = UDim2.new(0, 200, 0, headerHeight)
-		minimizeBtn.Text = "+"
-	else
-		contentFrame.Visible = true
-		mainFrame.Size = UDim2.new(0, 200, 0, getFrameHeightForWorld(currentWorldIndex))
-		minimizeBtn.Text = "-"
-	end
-end)
-
--- Close / Hide Logic
-closeBtn.MouseButton1Click:Connect(function()
-	screenGui.Enabled = false
-end)
-
--- Toggle Menu with Right Alt Keybind
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-	if not gameProcessed and input.KeyCode == Enum.KeyCode.RightAlt then
-		screenGui.Enabled = not screenGui.Enabled
-	end
-end)
-
--- Start with no world selected until clicked
-refreshDropdownVisuals()
+		if i == currentWorldIndex
