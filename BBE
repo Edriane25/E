@@ -3,21 +3,34 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local locations = {
-    {Name = "Home",     CFrame = CFrame.new(-243.9, 3, 288.1)},
-    {Name = "Last",     CFrame = CFrame.new(-236, 3.6, -3029.5)},
-    {Name = "Donate",     CFrame = CFrame.new(-317.8, 3.6, 223.5)},    
-    {Name = "Mutate",     CFrame = CFrame.new(-309.1, 3.8, -155)},
-    {Name = "Rainbox",     CFrame = CFrame.new(-303.3, 3.9, -587.9)},
-    {Name = "Home 2",     CFrame = CFrame.new(5001.9, 3, 242.6)},
-    {Name = "Last 2",     CFrame = CFrame.new(5003.6, 3.6, -4719.9)},
+local worlds = {
+	{
+		Name = "Green",
+		Locations = {
+			{Name = "Home",    CFrame = CFrame.new(-243.9, 3, 288.1)},
+			{Name = "Last",    CFrame = CFrame.new(-236, 3.6, -3029.5)},
+			{Name = "Donate",  CFrame = CFrame.new(-317.8, 3.6, 223.5)},
+			{Name = "Mutate",  CFrame = CFrame.new(-309.1, 3.8, -155)},
+			{Name = "Rainbox", CFrame = CFrame.new(-303.3, 3.9, -587.9)},
+		}
+	},
+	{
+		Name = "Frozen",
+		Locations = {
+			{Name = "Home", CFrame = CFrame.new(5001.9, 3, 242.6)},
+			{Name = "Last", CFrame = CFrame.new(5003.6, 3.6, -4719.9)},
+		}
+	}
 }
 
--- Calculate dynamic height based on how many locations exist
-local totalButtons = #locations
-local headerHeight = 34
-local frameHeight = headerHeight + (totalButtons * 32) + ((totalButtons - 1) * 4) + 12
+local currentWorldIndex = 1
+local currentFrameHeight = 0
+local dropdownOpen = false
 
+local headerHeight = 34
+local dropdownBtnHeight = 30
+local locBtnHeight = 30
+local itemGap = 4
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "TeleportGui"
@@ -25,7 +38,7 @@ screenGui.ResetOnSpawn = false
 screenGui.Parent = playerGui
 
 local mainFrame = Instance.new("Frame")
-mainFrame.Size = UDim2.new(0, 200, 0, frameHeight)
+mainFrame.Size = UDim2.new(0, 200, 0, 100)
 mainFrame.Position = UDim2.new(0, 100, 0, 100)
 mainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
 mainFrame.BackgroundTransparency = 0.25
@@ -82,7 +95,7 @@ minimizeBtn.Text = "-"
 minimizeBtn.ZIndex = 3
 minimizeBtn.Parent = titleBar
 
--- Close Button (Fixed to standard X)
+-- Close Button
 local closeBtn = Instance.new("TextButton")
 closeBtn.Size = UDim2.new(0, 34, 0, 34)
 closeBtn.Position = UDim2.new(1, -34, 0, 0)
@@ -94,7 +107,7 @@ closeBtn.Text = "X"
 closeBtn.ZIndex = 3
 closeBtn.Parent = titleBar
 
--- Content Container with Clean Padding
+-- Content Container
 local contentFrame = Instance.new("Frame")
 contentFrame.Size = UDim2.new(1, -12, 1, -40)
 contentFrame.Position = UDim2.new(0, 6, 0, 38)
@@ -104,61 +117,173 @@ contentFrame.Parent = mainFrame
 local uiListLayout = Instance.new("UIListLayout")
 uiListLayout.Parent = contentFrame
 uiListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-uiListLayout.Padding = UDim.new(0, 4)
+uiListLayout.Padding = UDim.new(0, itemGap)
 uiListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 
--- Minimize Logic
+-- Dropdown Toggle Button
+local dropdownToggle = Instance.new("TextButton")
+dropdownToggle.Size = UDim2.new(1, 0, 0, dropdownBtnHeight)
+dropdownToggle.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+dropdownToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+dropdownToggle.TextSize = 14
+dropdownToggle.Font = Enum.Font.SourceSansBold
+dropdownToggle.LayoutOrder = 1
+dropdownToggle.Parent = contentFrame
+
+local dropdownCorner = Instance.new("UICorner")
+dropdownCorner.CornerRadius = UDim.new(0, 6)
+dropdownCorner.Parent = dropdownToggle
+
+-- Dropdown Options Container
+local dropdownList = Instance.new("Frame")
+dropdownList.Size = UDim2.new(1, 0, 0, 0)
+dropdownList.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+dropdownList.BorderSizePixel = 0
+dropdownList.ClipsDescendants = true
+dropdownList.Visible = false
+dropdownList.LayoutOrder = 2
+dropdownList.Parent = contentFrame
+
+local dropdownListCorner = Instance.new("UICorner")
+dropdownListCorner.CornerRadius = UDim.new(0, 6)
+dropdownListCorner.Parent = dropdownList
+
+local dropdownListLayout = Instance.new("UIListLayout")
+dropdownListLayout.Parent = dropdownList
+dropdownListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+dropdownListLayout.Padding = UDim.new(0, 2)
+
+-- Location Buttons Container
+local locationsContainer = Instance.new("Frame")
+locationsContainer.Size = UDim2.new(1, 0, 0, 0)
+locationsContainer.BackgroundTransparency = 1
+locationsContainer.LayoutOrder = 3
+locationsContainer.Parent = contentFrame
+
+local locationsLayout = Instance.new("UIListLayout")
+locationsLayout.Parent = locationsContainer
+locationsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+locationsLayout.Padding = UDim.new(0, itemGap)
+locationsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+-- Minimize State
 local minimized = false
+
+local function updateFrameSize()
+	local world = worlds[currentWorldIndex]
+	local locCount = #world.Locations
+	local locHeight = (locCount * locBtnHeight) + (math.max(0, locCount - 1) * itemGap)
+	locationsContainer.Size = UDim2.new(1, 0, 0, locHeight)
+
+	local openDropdownHeight = dropdownOpen and ((#worlds * 28) + ((#worlds - 1) * 2) + itemGap) or 0
+	dropdownList.Size = UDim2.new(1, 0, 0, math.max(0, openDropdownHeight - itemGap))
+
+	local contentHeight = dropdownBtnHeight + itemGap + openDropdownHeight + locHeight
+	currentFrameHeight = headerHeight + contentHeight + 10
+
+	if not minimized then
+		mainFrame.Size = UDim2.new(0, 200, 0, currentFrameHeight)
+	end
+end
+
+-- Teleport Function
+local function teleportTo(targetCFrame)
+	local character = player.Character
+	if character and character:FindFirstChild("HumanoidRootPart") then
+		character.HumanoidRootPart.CFrame = targetCFrame
+	end
+end
+
+-- Build World Location Buttons
+local function loadWorld(index)
+	currentWorldIndex = index
+	local world = worlds[currentWorldIndex]
+	dropdownToggle.Text = world.Name .. (dropdownOpen and " ▲" or " ▼")
+
+	for _, child in ipairs(locationsContainer:GetChildren()) do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+
+	for i, loc in ipairs(world.Locations) do
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(1, 0, 0, locBtnHeight)
+		btn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+		btn.TextColor3 = Color3.fromRGB(240, 240, 240)
+		btn.TextSize = 14
+		btn.Font = Enum.Font.SourceSans
+		btn.Text = loc.Name
+		btn.AutoButtonColor = true
+		btn.LayoutOrder = i
+		btn.Parent = locationsContainer
+
+		local btnCorner = Instance.new("UICorner")
+		btnCorner.CornerRadius = UDim.new(0, 6)
+		btnCorner.Parent = btn
+
+		btn.MouseButton1Click:Connect(function()
+			teleportTo(loc.CFrame)
+		end)
+	end
+
+	updateFrameSize()
+end
+
+-- Populate Dropdown Choices
+for i, world in ipairs(worlds) do
+	local optionBtn = Instance.new("TextButton")
+	optionBtn.Size = UDim2.new(1, 0, 0, 28)
+	optionBtn.BackgroundColor3 = Color3.fromRGB(32, 32, 32)
+	optionBtn.TextColor3 = Color3.fromRGB(220, 220, 220)
+	optionBtn.TextSize = 13
+	optionBtn.Font = Enum.Font.SourceSansBold
+	optionBtn.Text = world.Name
+	optionBtn.LayoutOrder = i
+	optionBtn.Parent = dropdownList
+
+	local optionCorner = Instance.new("UICorner")
+	optionCorner.CornerRadius = UDim.new(0, 5)
+	optionCorner.Parent = optionBtn
+
+	optionBtn.MouseButton1Click:Connect(function()
+		dropdownOpen = false
+		dropdownList.Visible = false
+		loadWorld(i)
+	end)
+end
+
+dropdownToggle.MouseButton1Click:Connect(function()
+	dropdownOpen = not dropdownOpen
+	dropdownList.Visible = dropdownOpen
+	dropdownToggle.Text = worlds[currentWorldIndex].Name .. (dropdownOpen and " ▲" or " ▼")
+	updateFrameSize()
+end)
+
+-- Minimize Logic
 minimizeBtn.MouseButton1Click:Connect(function()
-    minimized = not minimized
-    contentFrame.Visible = not minimized
-    if minimized then
-        mainFrame.Size = UDim2.new(0, 200, 0, headerHeight)
-        minimizeBtn.Text = "+"
-    else
-        mainFrame.Size = UDim2.new(0, 200, 0, frameHeight)
-        minimizeBtn.Text = "-"
-    end
+	minimized = not minimized
+	contentFrame.Visible = not minimized
+	if minimized then
+		mainFrame.Size = UDim2.new(0, 200, 0, headerHeight)
+		minimizeBtn.Text = "+"
+	else
+		mainFrame.Size = UDim2.new(0, 200, 0, currentFrameHeight)
+		minimizeBtn.Text = "-"
+	end
 end)
 
 -- Close / Hide Logic
 closeBtn.MouseButton1Click:Connect(function()
-    screenGui.Enabled = false
+	screenGui.Enabled = false
 end)
 
 -- Toggle Menu with Right Alt Keybind
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
-    if not gameProcessed and input.KeyCode == Enum.KeyCode.RightAlt then
-        screenGui.Enabled = not screenGui.Enabled
-    end
+	if not gameProcessed and input.KeyCode == Enum.KeyCode.RightAlt then
+		screenGui.Enabled = not screenGui.Enabled
+	end
 end)
 
--- Teleport Function
-local function teleportTo(targetCFrame)
-    local character = player.Character
-    if character and character:FindFirstChild("HumanoidRootPart") then
-        character.HumanoidRootPart.CFrame = targetCFrame
-    end
-end
-
--- Generate Buttons Dynamically
-for i, loc in ipairs(locations) do
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 0, 30)
-    btn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-    btn.TextColor3 = Color3.fromRGB(240, 240, 240)
-    btn.TextSize = 14
-    btn.Font = Enum.Font.SourceSans
-    btn.Text = loc.Name
-    btn.AutoButtonColor = true
-    btn.LayoutOrder = i
-    btn.Parent = contentFrame
-    
-    local btnCorner = Instance.new("UICorner")
-    btnCorner.CornerRadius = UDim.new(0, 6)
-    btnCorner.Parent = btn
-    
-    btn.MouseButton1Click:Connect(function()
-        teleportTo(loc.CFrame)
-    end)
-end
+-- Initial Load
+loadWorld(1)
