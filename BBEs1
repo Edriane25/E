@@ -5,7 +5,7 @@ local playerGui = player:WaitForChild("PlayerGui")
 
 local worlds = {
 	{
-		Name = "World 1",
+		Name = "Grass",
 		Expanded = true,
 		Locations = {
 			{Name = "Home",    CFrame = CFrame.new(-243.9, 3, 288.1)},
@@ -16,13 +16,23 @@ local worlds = {
 		}
 	},
 	{
-		Name = "World 2",
+Name = "Winter",
 		Expanded = false,
 		Locations = {
-			{Name = "Home 2", CFrame = CFrame.new(5001.9, 3, 242.6)},
-			{Name = "Last 2", CFrame = CFrame.new(5003.6, 3.6, -4719.9)},
+			{Name = "Home", CFrame = CFrame.new(5001.9, 3, 242.6)},
+			{Name = "Last", CFrame = CFrame.new(5003.6, 3.6, -4719.9)},
 		}
 	},
+	--[[ Future World 2 template:
+	{
+		Name = "World 3",
+		Expanded = false,
+		Locations = {
+			{Name = "Home 3", CFrame = CFrame.new(0, 3, 0)},
+			{Name = "Last 3", CFrame = CFrame.new(0, 3, 0)},
+		}
+	},
+	]]
 }
 
 local headerHeight = 34
@@ -139,7 +149,7 @@ local function getExpandedContentHeight()
 			end
 		end
 		if i < sectionCount then
-			totalHeight += 6 -- matches rootLayout.Padding
+			totalHeight += 6
 		end
 	end
 
@@ -172,7 +182,7 @@ local function refreshLayout()
 			0,
 			worldHeaderHeight + (section.Expanded and (itemGap + listHeight) or 0)
 		)
-		section.ToggleBtn.Text = (section.Expanded and "▾  " or "▸  ") .. section.Name
+		section.ToggleBtn.Text = section.Name
 	end
 
 	local expandedHeight = getExpandedContentHeight()
