@@ -5,7 +5,8 @@ local playerGui = player:WaitForChild("PlayerGui")
 
 local worlds = {
 	{
-		Name = "Green",
+		Name = "World 1",
+		Expanded = true,
 		Locations = {
 			{Name = "Home",    CFrame = CFrame.new(-243.9, 3, 288.1)},
 			{Name = "Last",    CFrame = CFrame.new(-236, 3.6, -3029.5)},
@@ -15,32 +16,20 @@ local worlds = {
 		}
 	},
 	{
-		Name = "Frozen",
+		Name = "World 2",
+		Expanded = false,
 		Locations = {
 			{Name = "Home 2", CFrame = CFrame.new(5001.9, 3, 242.6)},
 			{Name = "Last 2", CFrame = CFrame.new(5003.6, 3.6, -4719.9)},
 		}
-	}
+	},
 }
 
-local currentWorldIndex = nil
-local dropdownOpen = false
-
 local headerHeight = 34
-local dropdownBtnHeight = 30
-local locBtnHeight = 30
+local worldHeaderHeight = 28
+local buttonHeight = 28
 local itemGap = 4
-local optionHeight = 28
-local optionGap = 2
-
-local function getFrameHeightForWorld(worldIndex)
-	if not worldIndex then
-		return headerHeight + dropdownBtnHeight + 10
-	end
-	local locCount = #worlds[worldIndex].Locations
-	local locHeight = (locCount * locBtnHeight) + (math.max(0, locCount - 1) * itemGap)
-	return headerHeight + dropdownBtnHeight + itemGap + locHeight + 10
-end
+local maxMenuHeight = 420
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "TeleportGui"
@@ -48,13 +37,13 @@ screenGui.ResetOnSpawn = false
 screenGui.Parent = playerGui
 
 local mainFrame = Instance.new("Frame")
-mainFrame.Size = UDim2.new(0, 200, 0, getFrameHeightForWorld(nil))
+mainFrame.Size = UDim2.new(0, 210, 0, 200)
 mainFrame.Position = UDim2.new(0, 100, 0, 100)
 mainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
 mainFrame.BackgroundTransparency = 0.25
 mainFrame.BorderSizePixel = 0
 mainFrame.Active = true
-mainFrame.ClipsDescendants = false
+mainFrame.ClipsDescendants = true
 mainFrame.Parent = screenGui
 
 local corner = Instance.new("UICorner")
@@ -117,86 +106,184 @@ closeBtn.Text = "X"
 closeBtn.ZIndex = 3
 closeBtn.Parent = titleBar
 
--- Content Container
-local contentFrame = Instance.new("Frame")
-contentFrame.Size = UDim2.new(1, -12, 1, -40)
-contentFrame.Position = UDim2.new(0, 6, 0, 38)
-contentFrame.BackgroundTransparency = 1
-contentFrame.ClipsDescendants = false
-contentFrame.Parent = mainFrame
+-- Scrollable Content Container
+local contentScroll = Instance.new("ScrollingFrame")
+contentScroll.Size = UDim2.new(1, -12, 1, -42)
+contentScroll.Position = UDim2.new(0, 6, 0, 38)
+contentScroll.BackgroundTransparency = 1
+contentScroll.BorderSizePixel = 0
+contentScroll.ScrollBarThickness = 3
+contentScroll.ScrollBarImageColor3 = Color3.fromRGB(90, 90, 90)
+contentScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+contentScroll.Parent = mainFrame
 
--- Dropdown Header Button (stays fixed at top of content)
-local dropdownToggle = Instance.new("TextButton")
-dropdownToggle.Size = UDim2.new(1, 0, 0, dropdownBtnHeight)
-dropdownToggle.Position = UDim2.new(0, 0, 0, 0)
-dropdownToggle.BackgroundColor3 = Color3.fromRGB(45, 55, 85)
-dropdownToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
-dropdownToggle.TextSize = 14
-dropdownToggle.Font = Enum.Font.SourceSansBold
-dropdownToggle.ZIndex = 3
-dropdownToggle.Parent = contentFrame
+local rootLayout = Instance.new("UIListLayout")
+rootLayout.Parent = contentScroll
+rootLayout.SortOrder = Enum.SortOrder.LayoutOrder
+rootLayout.Padding = UDim.new(0, 6)
+rootLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 
-local dropdownCorner = Instance.new("UICorner")
-dropdownCorner.CornerRadius = UDim.new(0, 6)
-dropdownCorner.Parent = dropdownToggle
+local minimized = false
+local worldSections = {}
 
--- Location Buttons Container (below dropdown toggle)
-local locationsContainer = Instance.new("Frame")
-locationsContainer.Size = UDim2.new(1, 0, 1, -(dropdownBtnHeight + itemGap))
-locationsContainer.Position = UDim2.new(0, 0, 0, dropdownBtnHeight + itemGap)
-locationsContainer.BackgroundTransparency = 1
-locationsContainer.Visible = false
-locationsContainer.ZIndex = 2
-locationsContainer.Parent = contentFrame
+local function getExpandedContentHeight()
+	local totalHeight = 0
+	local sectionCount = #worldSections
 
-local locationsLayout = Instance.new("UIListLayout")
-locationsLayout.Parent = locationsContainer
-locationsLayout.SortOrder = Enum.SortOrder.LayoutOrder
-locationsLayout.Padding = UDim.new(0, itemGap)
-locationsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-
--- Floating Dropdown Menu (overlays top of locations without shifting them)
-local totalOptionsHeight = (#worlds * optionHeight) + (math.max(0, #worlds - 1) * optionGap) + 8
-local dropdownList = Instance.new("Frame")
-dropdownList.Size = UDim2.new(1, 0, 0, totalOptionsHeight)
-dropdownList.Position = UDim2.new(0, 0, 0, dropdownBtnHeight + itemGap)
-dropdownList.BackgroundColor3 = Color3.fromRGB(22, 22, 26)
-dropdownList.BorderSizePixel = 0
-dropdownList.Visible = false
-dropdownList.ZIndex = 10
-dropdownList.Parent = contentFrame
-
-local dropdownListCorner = Instance.new("UICorner")
-dropdownListCorner.CornerRadius = UDim.new(0, 6)
-dropdownListCorner.Parent = dropdownList
-
-local dropdownListStroke = Instance.new("UIStroke")
-dropdownListStroke.Color = Color3.fromRGB(80, 95, 140)
-dropdownListStroke.Thickness = 1
-dropdownListStroke.Parent = dropdownList
-
-local dropdownListPadding = Instance.new("UIPadding")
-dropdownListPadding.PaddingTop = UDim.new(0, 4)
-dropdownListPadding.PaddingBottom = UDim.new(0, 4)
-dropdownListPadding.PaddingLeft = UDim.new(0, 4)
-dropdownListPadding.PaddingRight = UDim.new(0, 4)
-dropdownListPadding.Parent = dropdownList
-
-local dropdownListLayout = Instance.new("UIListLayout")
-dropdownListLayout.Parent = dropdownList
-dropdownListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-dropdownListLayout.Padding = UDim.new(0, optionGap)
-dropdownListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-
-local optionButtons = {}
-
-local function refreshDropdownVisuals()
-	local arrow = dropdownOpen and " ^" or " v"
-	if currentWorldIndex then
-		dropdownToggle.Text = "World: " .. worlds[currentWorldIndex].Name .. arrow
-	else
-		dropdownToggle.Text = "Select World" .. arrow
+	for i, section in ipairs(worldSections) do
+		totalHeight += worldHeaderHeight
+		if section.Expanded then
+			local locCount = #section.Locations
+			if locCount > 0 then
+				totalHeight += itemGap + (locCount * buttonHeight) + ((locCount - 1) * itemGap)
+			end
+		end
+		if i < sectionCount then
+			totalHeight += 6 -- matches rootLayout.Padding
+		end
 	end
 
-	for i, btn in ipairs(optionButtons) do
-		if i == currentWorldIndex
+	return totalHeight
+end
+
+local function refreshLayout()
+	if minimized then
+		contentScroll.Visible = false
+		mainFrame.Size = UDim2.new(0, 210, 0, headerHeight)
+		minimizeBtn.Text = "+"
+		return
+	end
+
+	contentScroll.Visible = true
+	minimizeBtn.Text = "-"
+
+	for _, section in ipairs(worldSections) do
+		local locCount = #section.Locations
+		local listHeight = 0
+		if locCount > 0 then
+			listHeight = (locCount * buttonHeight) + ((locCount - 1) * itemGap)
+		end
+
+		section.ListFrame.Visible = section.Expanded
+		section.ListFrame.Size = UDim2.new(1, 0, 0, section.Expanded and listHeight or 0)
+		section.SectionFrame.Size = UDim2.new(
+			1,
+			0,
+			0,
+			worldHeaderHeight + (section.Expanded and (itemGap + listHeight) or 0)
+		)
+		section.ToggleBtn.Text = (section.Expanded and "▾  " or "▸  ") .. section.Name
+	end
+
+	local expandedHeight = getExpandedContentHeight()
+	contentScroll.CanvasSize = UDim2.new(0, 0, 0, expandedHeight)
+
+	local targetFrameHeight = math.min(headerHeight + 8 + expandedHeight + 6, maxMenuHeight)
+	mainFrame.Size = UDim2.new(0, 210, 0, targetFrameHeight)
+end
+
+-- Minimize Logic
+minimizeBtn.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	refreshLayout()
+end)
+
+-- Close / Hide Logic
+closeBtn.MouseButton1Click:Connect(function()
+	screenGui.Enabled = false
+end)
+
+-- Toggle Menu with Right Alt Keybind
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if not gameProcessed and input.KeyCode == Enum.KeyCode.RightAlt then
+		screenGui.Enabled = not screenGui.Enabled
+	end
+end)
+
+-- Teleport Function
+local function teleportTo(targetCFrame)
+	local character = player.Character
+	if character and character:FindFirstChild("HumanoidRootPart") then
+		character.HumanoidRootPart.CFrame = targetCFrame
+	end
+end
+
+-- Build World Dropdown Sections & Teleport Buttons
+for wIndex, worldData in ipairs(worlds) do
+	local sectionFrame = Instance.new("Frame")
+	sectionFrame.BackgroundTransparency = 1
+	sectionFrame.BorderSizePixel = 0
+	sectionFrame.LayoutOrder = wIndex
+	sectionFrame.Parent = contentScroll
+
+	local toggleBtn = Instance.new("TextButton")
+	toggleBtn.Size = UDim2.new(1, 0, 0, worldHeaderHeight)
+	toggleBtn.Position = UDim2.new(0, 0, 0, 0)
+	toggleBtn.BackgroundColor3 = Color3.fromRGB(32, 32, 32)
+	toggleBtn.TextColor3 = Color3.fromRGB(235, 235, 235)
+	toggleBtn.TextSize = 14
+	toggleBtn.Font = Enum.Font.SourceSansBold
+	toggleBtn.TextXAlignment = Enum.TextXAlignment.Left
+	toggleBtn.AutoButtonColor = true
+	toggleBtn.Parent = sectionFrame
+
+	local toggleCorner = Instance.new("UICorner")
+	toggleCorner.CornerRadius = UDim.new(0, 6)
+	toggleCorner.Parent = toggleBtn
+
+	local togglePad = Instance.new("UIPadding")
+	togglePad.PaddingLeft = UDim.new(0, 8)
+	togglePad.Parent = toggleBtn
+
+	local listFrame = Instance.new("Frame")
+	listFrame.Position = UDim2.new(0, 0, 0, worldHeaderHeight + itemGap)
+	listFrame.BackgroundTransparency = 1
+	listFrame.BorderSizePixel = 0
+	listFrame.ClipsDescendants = true
+	listFrame.Parent = sectionFrame
+
+	local locLayout = Instance.new("UIListLayout")
+	locLayout.Parent = listFrame
+	locLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	locLayout.Padding = UDim.new(0, itemGap)
+	locLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+	for lIndex, loc in ipairs(worldData.Locations) do
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(1, -6, 0, buttonHeight)
+		btn.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+		btn.TextColor3 = Color3.fromRGB(235, 235, 235)
+		btn.TextSize = 14
+		btn.Font = Enum.Font.SourceSans
+		btn.Text = loc.Name
+		btn.AutoButtonColor = true
+		btn.LayoutOrder = lIndex
+		btn.Parent = listFrame
+
+		local btnCorner = Instance.new("UICorner")
+		btnCorner.CornerRadius = UDim.new(0, 6)
+		btnCorner.Parent = btn
+
+		btn.MouseButton1Click:Connect(function()
+			teleportTo(loc.CFrame)
+		end)
+	end
+
+	local sectionObj = {
+		Name = worldData.Name,
+		Expanded = worldData.Expanded == true,
+		Locations = worldData.Locations,
+		SectionFrame = sectionFrame,
+		ToggleBtn = toggleBtn,
+		ListFrame = listFrame,
+	}
+
+	toggleBtn.MouseButton1Click:Connect(function()
+		sectionObj.Expanded = not sectionObj.Expanded
+		refreshLayout()
+	end)
+
+	table.insert(worldSections, sectionObj)
+end
+
+refreshLayout()
