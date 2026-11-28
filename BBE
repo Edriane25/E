@@ -20,7 +20,7 @@ Name = "Winter",
 		Expanded = false,
 		Locations = {
 			{Name = "Home", CFrame = CFrame.new(5001.9, 3, 242.6)},
-			{Name = "Last", CFrame = CFrame.new(5003.6, 3.6, -4719.9)},
+			{Name = "Last", CFrame = CFrame.new(5003.6, 3.6, -5719.9)},
 		}
 	},
 	--[[ Future World 2 template:
